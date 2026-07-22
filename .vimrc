@@ -126,6 +126,9 @@ Plug 'posva/vim-vue'
 " Undotree
 Plug 'mbbill/undotree'
 
+" Provides mappings to easily delete, change and add such surroundings in pairs
+Plug 'tpope/vim-surround'
+
 " NEOVIM specific setup
 if has('nvim')
     " Colors for neovim
@@ -1335,3 +1338,9 @@ nmap <Leader>c0 <Plug>lightline#bufferline#delete(10)
 let g:lightline#bufferline#show_number  = 1
 let g:lightline#bufferline#shorten_path = 1
 let g:lightline#bufferline#unnamed      = '[No Name]'
+
+" Markdown config
+" nvim will open the preview window after entering the Markdown buffer
+let g:mkdp_auto_start = 1
+" Allow the MarkdownPreview command to be used for all files
+let g:mkdp_command_for_global = 0

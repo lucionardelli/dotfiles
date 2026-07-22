@@ -34,7 +34,7 @@
 	autoSetupRemote = true
 [alias]
     untracked = "!${EDITOR} $(git ls-files --others --exclude-standard)"
-    fix = "!f() { ${EDITOR} `git diff --name-only`; }; f"
+    fix = "!f() { files=$(git diff --name-only); if [ -n \"$files\" ]; then ${EDITOR:-vim} $files; else echo 'No modified files to fix!'; fi; }; f"
 	ctags = !.git/hooks/ctags
     br = branch
     st = status

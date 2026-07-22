@@ -243,3 +243,7 @@ export LESS=eFRX
 export ANDROID_HOME="${HOME}/Android/Sdk"
 export PATH=$PATH:$ANDROID_HOME/emulator
 export PATH=$PATH:$ANDROID_HOME/platform-tools
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/lucio/.local/bin:$PATH"
