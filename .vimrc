@@ -638,7 +638,7 @@ runtime macros/matchit.vim
 
 nnoremap <F7> :%s/\s\+$<ENTER>
 nnoremap <F8> :g/\s*import pdb;\s*pdb.set_trace()$/d<ENTER>
-nnoremap <F9> Oimport pdb; pdb.set_trace()  # noqa fmt: skip<ESC>:w<ENTER>
+nnoremap <F9> Oimport pdb; pdb.set_trace()  # fmt: skip # noqa<ESC>:w<ENTER>
 nnoremap <Leader><F9> Oimport debugpy; debugpy.breakpoint()  # noqa fmt: skip<ESC>:w<ENTER>
 
 " save as sudo
@@ -1191,7 +1191,7 @@ function! FromImport()
     let l:parts = split(l:path, '/')
 
     " Configurable root prefixes to strip
-    let l:strip_prefixes = ['backend', 'python']
+    let l:strip_prefixes = ['backend', 'python', 'src']
 
     " 1. Remove unwanted root prefixes
     if !empty(l:parts) && index(l:strip_prefixes, l:parts[0]) >= 0
