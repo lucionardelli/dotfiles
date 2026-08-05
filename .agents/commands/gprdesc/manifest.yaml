@@ -1,0 +1,4 @@
+name: gprdesc
+description: Generate a PR description
+context:
+  - ./context.sh

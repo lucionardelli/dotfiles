@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+# Resolve the ~/.agents directory
+AGENTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+# Get prompt from dispatcher
+PROMPT=$("$AGENTS_DIR/bin/agent-command" gprdesc "$@")
+
+# Execute via agy CLI
+exec agy --print "$PROMPT" --dangerously-skip-permissions

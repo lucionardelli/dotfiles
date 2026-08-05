@@ -1,0 +1,4 @@
+name: gcommit
+description: Generate a Git commit message
+context:
+  - ./context.sh
