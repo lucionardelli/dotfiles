@@ -76,7 +76,7 @@ alias say='DISPLAY=:0 spd-say -r -5 -l ES'
 # Go to sleep! Turn display off.
 alias gts='xset dpms force off'
 
-# Open NeoVim for times faster!
+# Open NeoVim four times faster!
 alias v='nvim'
 # vi is NeoVim now. vim is still vim
 alias vi='nvim'
