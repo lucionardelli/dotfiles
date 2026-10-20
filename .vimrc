@@ -750,7 +750,7 @@ set tags^=./.git/tags;
 noremap H ^
 noremap L $
 " When in insert mode, use jj to do Esc
-inoremap jj <ESC>
+" inoremap jj <ESC>
 
 
 function! AddGitDirToPath()
@@ -1341,6 +1341,6 @@ let g:lightline#bufferline#unnamed      = '[No Name]'
 
 " Markdown config
 " nvim will open the preview window after entering the Markdown buffer
-let g:mkdp_auto_start = 1
+let g:mkdp_auto_start = 0
 " Allow the MarkdownPreview command to be used for all files
 let g:mkdp_command_for_global = 0

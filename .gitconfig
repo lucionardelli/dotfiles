@@ -41,6 +41,7 @@
     co = checkout
     ci = commit
     df = diff
+    du = diff HEAD @{u}
     dt = difftool
     mt = mergetool
     lg = log -p
