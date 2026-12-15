@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+
+# agent-command: Provider-agnostic AI command dispatcher
+# Usage: agent-command <command_name> [args...]
+
+set -e
+
+# Get ~/.agents directory
+AGENTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+if [ $# -lt 1 ]; then
+    echo "Usage: $(basename "$0") <command_name> [args...]" >&2
+    exit 1
+fi
+
+COMMAND_NAME="$1"
+COMMAND_DIR="$AGENTS_DIR/commands/$COMMAND_NAME"
+
+if [ ! -d "$COMMAND_DIR" ]; then
+    echo "Error: Command '$COMMAND_NAME' not found in $AGENTS_DIR/commands/" >&2
+    exit 1
+fi
+
+MANIFEST_FILE="$COMMAND_DIR/manifest.yaml"
+if [ ! -f "$MANIFEST_FILE" ]; then
+    echo "Error: manifest.yaml not found in $COMMAND_DIR" >&2
+    exit 1
+fi
+
+PROMPT_FILE="$COMMAND_DIR/prompt.md"
+if [ ! -f "$PROMPT_FILE" ]; then
+    echo "Error: prompt.md not found in $COMMAND_DIR" >&2
+    exit 1
+fi
+
+# Parse context scripts from manifest.yaml
+CONTEXT_SCRIPTS=()
+in_context=0
+while IFS= read -r line || [ -n "$line" ]; do
+    # Check if we hit the context section
+    if [[ "$line" =~ ^context: ]]; then
+        in_context=1
+        continue
+    fi
+    # If we are in context section
+    if [ $in_context -eq 1 ]; then
+        # If the line starts with an alphabetic key (new YAML section), stop
+        if [[ "$line" =~ ^[a-zA-Z] ]]; then
+            in_context=0
+            continue
+        fi
+        # Match list item: - script_path
+        if [[ "$line" =~ ^[[:space:]]*-[[:space:]]*(.+) ]]; then
+            script_path="${BASH_REMATCH[1]}"
+            # Strip quotes
+            script_path="${script_path#\"}"
+            script_path="${script_path%\"}"
+            script_path="${script_path#\'}"
+            script_path="${script_path%\'}"
+            CONTEXT_SCRIPTS+=("$script_path")
+        fi
+    fi
+done < "$MANIFEST_FILE"
+
+# Create a temporary file to hold the rendering prompt
+TEMP_PROMPT=$(mktemp)
+CLEANUP_FILES=("$TEMP_PROMPT")
+
+cleanup() {
+    rm -f "${CLEANUP_FILES[@]}"
+}
+trap cleanup EXIT
+
+cp "$PROMPT_FILE" "$TEMP_PROMPT"
+
+# Run context scripts and perform placeholder replacement
+for script in "${CONTEXT_SCRIPTS[@]}"; do
+    # Resolve path
+    if [[ "$script" = /* ]]; then
+        SCRIPT_ABS_PATH="$script"
+    else
+        SCRIPT_ABS_PATH="$COMMAND_DIR/$script"
+    fi
+
+    if [ ! -f "$SCRIPT_ABS_PATH" ]; then
+        echo "Error: Context script '$script' not found" >&2
+        exit 1
+    fi
+
+    # Make sure it is executable
+    chmod +x "$SCRIPT_ABS_PATH"
+
+    # Determine placeholder key (filename without extension)
+    SCRIPT_FILENAME=$(basename "$script")
+    PLACEHOLDER="${SCRIPT_FILENAME%.*}"
+
+    # Create a temp file for script output
+    TEMP_OUTPUT=$(mktemp)
+    CLEANUP_FILES+=("$TEMP_OUTPUT")
+
+    # Run context script passing remaining dispatcher arguments
+    set +e
+    "$SCRIPT_ABS_PATH" "${@:2}" > "$TEMP_OUTPUT"
+    SCRIPT_EXIT_CODE=$?
+    set -e
+
+    if [ $SCRIPT_EXIT_CODE -ne 0 ]; then
+        echo "Error: Context script '$script' failed with exit code $SCRIPT_EXIT_CODE" >&2
+        cat "$TEMP_OUTPUT" >&2
+        exit 1
+    fi
+
+    # Perform placeholder replacement in TEMP_PROMPT using Python
+    python3 -c '
+import sys
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    p = f.read()
+with open(sys.argv[3], "r", encoding="utf-8") as f:
+    r = f.read()
+target = sys.argv[2]
+p = p.replace("{{" + target + "}}", r).replace("{{ " + target + " }}", r)
+# Fallbacks for context script
+if target == "context":
+    for f in ["staged_diff", "staged_changes", "git_diff", "diff", "pr_diff", "pr_title"]:
+        p = p.replace("{{" + f + "}}", r).replace("{{ " + f + " }}", r)
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    f.write(p)
+' "$TEMP_PROMPT" "$PLACEHOLDER" "$TEMP_OUTPUT"
+done
+
+# Print final rendered prompt to stdout
+cat "$TEMP_PROMPT"
