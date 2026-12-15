@@ -1109,6 +1109,14 @@ function! FindPyprojectTomlDown(start_dir)
 endfunction
 
 function! GetPyprojectToml()
+    let l:git_root = FindGitRootDirectory()
+    if stridx(expand('%:p'), l:git_root . '/mcp/') == 0
+        let l:root_pyproject = l:git_root . '/pyproject.toml'
+        if filereadable(l:root_pyproject)
+            return l:root_pyproject
+        endif
+    endif
+
     let l:candidates = [
                 \ expand('python/pyproject.toml'),
                 \ expand('backend/pyproject.toml'),
@@ -1131,12 +1139,12 @@ let pyproject_toml = GetPyprojectToml()
 " let pyproject_toml = expand('python/pyproject.toml')
 
 if filereadable(pyproject_toml)
-    command! -nargs=0 EchoRuff echo '!ruff format --config ' . pyproject_toml . ' % && ruff check --fix --config ' . pyproject_toml . ' % && ruff format --config ' . pyproject_toml . ' %'
-    command! -nargs=0 CopyRuff :let @+='!ruff format --config ' . pyproject_toml . ' % && ruff check --fix --config ' . pyproject_toml . ' % && ruff format --config ' . pyproject_toml . ' %' | echo 'Copied to clipboard: ' . @+
+    command! -nargs=0 EchoRuff echo '!ruff format --config ' . GetPyprojectToml() . ' % && ruff check --fix --config ' . GetPyprojectToml() . ' % && ruff format --config ' . GetPyprojectToml() . ' %'
+    command! -nargs=0 CopyRuff :let @+='!ruff format --config ' . GetPyprojectToml() . ' % && ruff check --fix --config ' . GetPyprojectToml() . ' % && ruff format --config ' . GetPyprojectToml() . ' %' | echo 'Copied to clipboard: ' . @+
 
-    command! -nargs=0 Ruff execute '!ruff format --config ' . pyproject_toml . ' % && ruff check --fix --config ' . pyproject_toml . ' % && ruff format --config ' . pyproject_toml . ' %'
-    command! -nargs=0 RuffCheck execute '!ruff check --fix --config ' . pyproject_toml . ' %'
-    command! -nargs=0 RuffFormat execute '!ruff format --config ' . pyproject_toml . ' %'
+    command! -nargs=0 Ruff execute '!ruff format --config ' . GetPyprojectToml() . ' % && ruff check --fix --config ' . GetPyprojectToml() . ' % && ruff format --config ' . GetPyprojectToml() . ' %'
+    command! -nargs=0 RuffCheck execute '!ruff check --fix --config ' . GetPyprojectToml() . ' %'
+    command! -nargs=0 RuffFormat execute '!ruff format --config ' . GetPyprojectToml() . ' %'
 else
     command! -nargs=0 Ruff execute '!ruff format % && ruff check --fix % && ruff format %'
     command! -nargs=0 RuffCheck execute '!ruff check --fix %'
@@ -1344,3 +1352,6 @@ let g:lightline#bufferline#unnamed      = '[No Name]'
 let g:mkdp_auto_start = 0
 " Allow the MarkdownPreview command to be used for all files
 let g:mkdp_command_for_global = 0
+
+" Trim any whitespaces, many times comming from copy/paste from the robots
+command! TrimWhitespace %s/[ \t\u00a0]\+$//e

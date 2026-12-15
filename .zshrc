@@ -76,6 +76,14 @@ ZSH_THEME="powerlevel10k/powerlevel10k"
 export NVM_LAZY_LOAD=true
 export NVM_DIR="$HOME/.nvm"
 
+# Put the default nvm node on PATH so non-zsh children (make, scripts) find it; nvm itself stays lazy
+if [[ -r $NVM_DIR/alias/default ]]; then
+  _v=$(<$NVM_DIR/alias/default)
+  _bin=($NVM_DIR/versions/node/v${_v#v}*/bin(N[-1]))
+  [[ -n $_bin ]] && export PATH="$_bin:$PATH"
+  unset _v _bin
+fi
+
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
