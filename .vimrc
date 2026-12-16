@@ -126,12 +126,6 @@ if has('nvim')
     Plug 'eddyekofo94/gruvbox-flat.nvim'
     " Github Copilot
     Plug 'github/copilot.vim', {'branch': 'release'}
-    " Black integration
-    let g:python3_host_prog = $WORKON_HOME. '/nvim/bin/python'
-    Plug 'averms/black-nvim', {'do': ':UpdateRemotePlugins'}
-
-    " Black does not work in NeoVim... :(
-    command! -nargs=0 Black !black %
 
     " Save as sudo trick doesn't work in nvim
     Plug 'lambdalisue/vim-suda'
@@ -140,9 +134,6 @@ if has('nvim')
     Plug 'iamcco/markdown-preview.nvim', { 'do': 'cd app && npx --yes yarn install' }
 
 else
-    " Black intregration for better python formatting
-    Plug 'psf/black', { 'branch': 'stable' }
-
     " Undo tree <C-U>
     Plug 'sjl/gundo.vim'
 endif
@@ -380,10 +371,6 @@ set novisualbell
 set t_vb=
 set tm=500
 
-" autocompletion of files and commands behaves like shell
-" (complete only the common part, list the options that match)
-set wildmode=list:longest
-
 " autocomplete only full matches and list the options
 set wildmode=full:longest
 
@@ -397,9 +384,6 @@ set undodir=~/.vim/dirs/undos
 if !has('nvim')
     set viminfo+=n~/.vim/dirs/viminfo
 endif
-
-" store yankring history file there too
-let g:yankring_history_dir = '~/.vim/dirs/'
 
 " create needed directories if they don't exist
 if !isdirectory(&backupdir)
@@ -436,16 +420,12 @@ if &diff
     nnoremap <Leader>dp :diffput 2<CR>
 endif
 
-" Mergetool config
-let g:mergetool_layout = 'mr'
-let g:mergetool_prefer_revision = 'local'
-
 " Open git diffs vertically
 set diffopt+=vertical
 
 " I actually liked this and I'm used to them. Bring them back :)
-command Gblame Git blame
-command Gdiff Gvdiffsplit
+command! Gblame Git blame
+command! Gdiff Gvdiffsplit
 
 " Quicker commands
 noremap ; :
@@ -471,10 +451,13 @@ filetype plugin indent on
 " filetype indent on
 
 " Return to last edit position when opening files (You want this!)
-autocmd BufReadPost *
+augroup my_cursor_position
+  autocmd!
+  autocmd BufReadPost *
             \ if line("'\"") > 0 && line("'\"") <= line("$") |
             \   exe "normal! g`\"" |
             \ endif
+augroup END
 " Remember info about open buffers on close
 set viminfo^=%
 
@@ -510,19 +493,25 @@ augroup my_highlights
   autocmd ColorScheme * highlight ExtraWhitespace ctermbg=red guibg=red
 augroup END
 match ExtraWhitespace /\s\+$/
-autocmd BufWinEnter * match ExtraWhitespace /\s\+$/
-autocmd InsertEnter * match ExtraWhitespace /\s\+\%#\@<!$/
-autocmd InsertLeave * match ExtraWhitespace /\s\+$/
-autocmd BufWinLeave * call clearmatches()
+augroup my_whitespace
+  autocmd!
+  autocmd BufWinEnter * match ExtraWhitespace /\s\+$/
+  autocmd InsertEnter * match ExtraWhitespace /\s\+\%#\@<!$/
+  autocmd InsertLeave * match ExtraWhitespace /\s\+$/
+  autocmd BufWinLeave * call clearmatches()
+augroup END
 
-au BufNewFile,BufRead python setf python
+augroup my_filetypes
+  autocmd!
+  au BufNewFile,BufRead python setf python
 
-" For Scons files, use python highlithting
-au BufReadPost SC* set syntax=python
+  " For Scons files, use python highlithting
+  au BufReadPost SC* set syntax=python
 
-" For json files, use foldmethod with indent
-au BufReadPost *.json set foldmethod=indent
-au BufWinLeave *.json set foldmethod=manual
+  " For json files, use foldmethod with indent
+  au BufReadPost *.json set foldmethod=indent
+  au BufWinLeave *.json set foldmethod=manual
+augroup END
 
 
 " Indentation: 4 spaces by default (set above), 2 for these
@@ -672,7 +661,10 @@ command! -nargs=0 SQLPretty :execute MakeSQLPretty()
 "set belloff=all
 set noerrorbells visualbell t_vb=
 if has('autocmd')
-    autocmd GUIEnter * set visualbell t_vb=
+    augroup my_gui
+        autocmd!
+        autocmd GUIEnter * set visualbell t_vb=
+    augroup END
 endif
 
 if has("gui_running")
@@ -880,7 +872,10 @@ vnoremap <S-down> :m '>+1<CR>gv=gv
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 " => Spellchecking for commit messages
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-autocmd BufNewFile,BufRead COMMIT_EDITMSG set spell spelllang=en_us
+augroup my_commit_spell
+  autocmd!
+  autocmd BufNewFile,BufRead COMMIT_EDITMSG set spell spelllang=en_us
+augroup END
 
 let g:committia_hooks = {}
 function! g:committia_hooks.edit_open(info)
