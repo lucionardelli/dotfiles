@@ -72,10 +72,6 @@ Plug 'sheerun/vim-polyglot'
 " Plug 'octol/vim-cpp-enhanced-highlight'  " Sadly we are not C++ing anymore.
 " Let polyglot handle it for now
 
-" Javascript formatting and highlithing
-Plug 'pangloss/vim-javascript'
-" JSX(React) formatting and highlithing
-Plug 'chemzqm/vim-jsx-improve'
 
 " Syntax checking plugin for Vim
 " Plug 'vim-syntastic/syntastic'
@@ -88,8 +84,6 @@ Plug 'majutsushi/tagbar'
 "      \   'do': 'cd ruby/command-t/ext/command-t && ruby extconf.rb && make'
 "      \ }
 
-" Rich python syntax highlighting
-Plug 'kh3phr3n/python-syntax'
 
 " Better commit scren
 Plug 'rhysd/committia.vim'
@@ -113,9 +107,6 @@ Plug 'airblade/vim-rooter'
 " Generate doxygen documentation
 Plug 'vim-scripts/DoxygenToolkit.vim'
 
-" Typescript syntax highlighting
-Plug 'leafgarland/typescript-vim'
-Plug 'peitalin/vim-jsx-typescript'
 
 " Vue syntax highlighting
 Plug 'posva/vim-vue'
@@ -160,7 +151,7 @@ endif
 call plug#end()
 
 if vim_plug_just_installed
-    :execute PlugInstall
+    PlugInstall --sync
 endif
 
 " => Startify configuration
@@ -207,12 +198,7 @@ endif
 
 
 " => Undotree configuration
-" Enable persistent undo so that undo history persists across vim sessions
-let target_path = expand('~/.vim/undo')
-if !isdirectory(target_path)
-    call mkdir(target_path, "p", 0700)
-endif
-let &undodir=target_path
+" Enable persistent undo so that undo history persists across vim sessions (undodir is set below)
 set undofile
 
 nnoremap <Leader>u :UndotreeToggle<CR>
@@ -517,7 +503,12 @@ set laststatus=2
 " highlight trailing whitespace in red
 " have this highlighting not appear whilst typing in insert mode
 " have the highlighting of whitespace apply when opening new buffers
+" (set on ColorScheme because loading a colorscheme clears custom highlights)
 highlight ExtraWhitespace ctermbg=red guibg=red
+augroup my_highlights
+  autocmd!
+  autocmd ColorScheme * highlight ExtraWhitespace ctermbg=red guibg=red
+augroup END
 match ExtraWhitespace /\s\+$/
 autocmd BufWinEnter * match ExtraWhitespace /\s\+$/
 autocmd InsertEnter * match ExtraWhitespace /\s\+\%#\@<!$/
@@ -525,8 +516,6 @@ autocmd InsertLeave * match ExtraWhitespace /\s\+$/
 autocmd BufWinLeave * call clearmatches()
 
 au BufNewFile,BufRead python setf python
-" set filetypes as typescriptreact
-autocmd BufNewFile,BufRead *.tsx,*.jsx set filetype=typescriptreact
 
 " For Scons files, use python highlithting
 au BufReadPost SC* set syntax=python
@@ -536,20 +525,12 @@ au BufReadPost *.json set foldmethod=indent
 au BufWinLeave *.json set foldmethod=manual
 
 
-au FileType python          set smartindent sw=4 ts=8 et sts=4 et
-au FileType c               set smartindent sw=4 ts=4 et sts=4 et
-au FileType c++             set smartindent sw=4 ts=4 et sts=4 et
-au FileType css             set smartindent sw=2 ts=2 et sts=2 et
-au FileType yaml            set smartindent sw=2 ts=2 et sts=2 et
-au FileType html            set smartindent sw=2 ts=2 et sts=2 et
-au FileType javascript      set smartindent sw=2 ts=2 et sts=2 et
-au FileType typescript      set smartindent sw=2 ts=2 et sts=2 et
-au FileType typescriptreact set smartindent sw=2 ts=2 et sts=2 et
-au FileType javascriptreact set smartindent sw=2 ts=2 et sts=2 et
-au FileType xml             set smartindent sw=2 ts=2 et sts=2 et
-au FileType vue             set smartindent sw=2 ts=2 et sts=2 et
-au FileType rml             set smartindent sw=2 ts=2 et sts=2 et
-au FileType sh              set smartindent sw=2 ts=2 et sts=2 et
+" Indentation: 4 spaces by default (set above), 2 for these
+augroup my_indent
+  autocmd!
+  autocmd FileType css,html,javascript,javascriptreact,sh,typescript,typescriptreact,vue,xml,yaml
+        \ setlocal sw=2 ts=2 sts=2
+augroup END
 
 " Disable vi compatibility mode
 nnoremap Q <nop>
@@ -563,16 +544,6 @@ imap <C-Right> <ESC><c-w>l
 imap <C-Left> <ESC><c-w>h
 imap <C-Up> <ESC><c-w>k
 imap <C-Down> <ESC><c-w>j
-
-" invoke choosewin plugin
-nmap <Leader>w  <Plug>(choosewin)
-" I seem to remember there's a reason I didn't want this. But I can't remember it now, so....
-nmap <Leader><tab> <Plug>(choosewin)
-
-"Use overlay feature for choosewin
-let g:choosewin_overlay_enable = 1
-let g:choosewin_statusline_replace = 0
-let g:choosewin_return_on_single_win = 1
 
 """""""""""""""""""""""""""""""""
 " => Custom commands
@@ -656,8 +627,6 @@ endif
 " Buffer related stuff
 " Show opened buffers and wait for number of buffer to change to
 nnoremap <Leader>l :buffers<CR>:buffer<Space>
-map <C-Right> :bnext<CR>
-map <C-Left> :bprev<CR>
 map <C-H> :bprev<CR>
 map <C-L> :bnext<CR>
 set hidden
@@ -791,8 +760,10 @@ set title
 set titlestring=%<%F\ %h%m%r
 
 " Follow and go back from tags quicker
-noremap <Leader>] <C-]>   " forward
-noremap <Leader>[ <C-T>   " back
+" forward
+noremap <Leader>] <C-]>
+" back
+noremap <Leader>[ <C-T>
 
 " Configure how fzf should look like
 let g:fzf_layout = { 'right': '~20%' }
@@ -948,31 +919,6 @@ endfunction
 
 
 
-"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-" => Trying Vim-Flake8
-"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-
-let g:flake8_show_in_file=1
-let g:flake8_show_in_gutter=0
-
-" to use colors defined in the colorscheme
-highlight link Flake8_Error      Error
-highlight link Flake8_Warning    WarningMsg
-highlight link Flake8_Complexity WarningMsg
-highlight link Flake8_Naming     WarningMsg
-highlight link Flake8_PyFlake    WarningMsg
-
-" Automatically call Flake8 on save
-" autocmd  BufWritePost *.py :silent call Flake8()
-" A la carte call for Flake8
-autocmd FileType python map <buffer> <LocalLeader>p :call Flake8()<CR>
-
-"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-" => Trying AutoPEP8
-"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-let g:autopep8_disable_show_diff=1
-let g:autopep8_max_line_length=120
-let g:autopep8_aggressive=4
 
 
 """""""""""""""""""""""""""""""""""
@@ -1152,39 +1098,6 @@ else
 endif
 
 
-" Configure ALE
-if executable('ruff')
-    let g:ale_linters={
-    \ 'python': ['ruff', 'mypy'],
-    \}
-
-    if filereadable("python/pyproject.toml")
-        let g:ale_python_ruff_format_options = '--config=python/pyproject.toml'
-    endif
-else
-    let g:ale_linters={
-    \ 'python': ['pylint', 'mypy'],
-    \}
-    if filereadable("python/pyproject.toml")
-        let g:ale_python_pylint_options = '--rcfile=python/pyproject.toml'
-    endif
-endif
-
-" Enable ALE linting on save
-let g:ale_lint_on_save = 1
-" Enable linting as we are typing
-" let g:ale_lint_on_text_changed = 'always'
-
-
-" Enable linting for Python
-let g:ale_fixers = {
-\   'python': ['black', 'isort'],
-\}
-let g:ale_python_mypy_options = '--ignore-missing-imports'  " Optional: Ignore imports you don't want mypy to check
-" Show linting errors in a more detailed format
-let g:ale_echo_msg_format = '[%linter%] %s [%severity%]'
-
-
 "" Project specifics config (e.g. remove unnecessary dirs from paths)
 command! -nargs=0 Break :let @+="break ".substitute(expand('%'), 'python/', '', 'g').":".line(".") | echo 'Copied to clipboard: ' . @+
 function! FromImport()
@@ -1299,7 +1212,7 @@ let g:lightline = {
       \   'buffers': 'tabsel'
       \ },
       \ 'component_function': {
-      \   'gitbranch': 'fugitive#head'
+      \   'gitbranch': 'FugitiveHead'
       \ }
       \ }
 
